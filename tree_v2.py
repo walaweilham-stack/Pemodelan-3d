@@ -11,10 +11,11 @@ def mesh(n,v,f,mats,ids):
  me=bpy.data.meshes.new(n); me.from_pydata(v,[],f); me.update()
  ob=bpy.data.objects.new(n,me); bpy.context.collection.objects.link(ob)
  for m in mats: me.materials.append(m)
- for p,i in zip(me.polygons,ids): p.material_index=i
+ for p,i in zip(me.polygons,ids):
+  p.material_index=i; p.use_smooth=True
  return ob
 def limb(name,pts,rs):
- pts=[Vector(p) for p in pts]; v=[]; f=[]; ids=[]; N=9
+ pts=[Vector(p) for p in pts]; v=[]; f=[]; ids=[]; N=16
  for j,(p,r) in enumerate(zip(pts,rs)):
   d=(pts[min(j+1,len(pts)-1)]-pts[max(j-1,0)]).normalized()
   u=d.cross(Vector((0,1,0))).normalized(); w=d.cross(u).normalized()
@@ -25,7 +26,7 @@ def limb(name,pts,rs):
    f.append((j*N+k,j*N+(k+1)%N,(j+1)*N+(k+1)%N,(j+1)*N+k)); ids.append(random.choices([0,1,2],[1,5,2])[0])
  mesh(name,v,f,wood,ids)
 # Continuous flared trunk with irregular buttress ridges
-v=[]; f=[]; ids=[]; N=42
+v=[]; f=[]; ids=[]; N=84
 levels=[(0,.65,1.05),(.16,.64,.88),(.48,.58,.55),(.9,.51,.27),(1.4,.45,.10),(2.1,.42,.04),(2.9,.31,.02),(3.8,.21,0),(4.7,.06,0)]
 for j,(z,r,flare) in enumerate(levels):
  for k in range(N):
@@ -51,11 +52,14 @@ for x,y,z in clusters:
   bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2,radius=1,location=center)
   ob=bpy.context.object; ob.name='Foliage mass'
   for vert in ob.data.vertices:
-   p=vert.co; p*=random.uniform(.86,1.13)
+   p=vert.co; p*=random.uniform(.97,1.03)
    p.x*=.48; p.y*=.48; p.z*=.36
   for m in greens: ob.data.materials.append(m)
   for p in ob.data.polygons:
-   p.material_index=random.choices([0,1,2,3],[1,5,5,1])[0]
+   p.material_index=2; p.use_smooth=True
+  mod=ob.modifiers.new('Soft canopy','SUBSURF'); mod.levels=1
+  bpy.context.view_layer.objects.active=ob
+  bpy.ops.object.modifier_apply(modifier=mod.name)
   for k in range(34):
    az=random.random()*math.tau; h=random.uniform(-.8,1); t=math.sqrt(1-h*h)
    n=Vector((t*math.cos(az),t*math.sin(az),h))
