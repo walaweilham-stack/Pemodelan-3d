@@ -14,63 +14,42 @@ def mesh(n,v,f,mats,ids):
  for p,i in zip(me.polygons,ids):
   p.material_index=i; p.use_smooth=True
  return ob
+
 def limb(name,pts,rs):
- pts=[Vector(p) for p in pts]; v=[]; f=[]; ids=[]; N=16
+ pts=[Vector(p) for p in pts]; v=[]; f=[]; ids=[]; N=14
  for j,(p,r) in enumerate(zip(pts,rs)):
   d=(pts[min(j+1,len(pts)-1)]-pts[max(j-1,0)]).normalized()
   u=d.cross(Vector((0,1,0))).normalized(); w=d.cross(u).normalized()
   for k in range(N):
-   a=2*math.pi*k/N; v.append(p+r*(math.cos(a)*u+math.sin(a)*w))
+   a=math.tau*k/N; v.append(p+r*(math.cos(a)*u+math.sin(a)*w))
  for j in range(len(pts)-1):
   for k in range(N):
-   f.append((j*N+k,j*N+(k+1)%N,(j+1)*N+(k+1)%N,(j+1)*N+k)); ids.append(random.choices([0,1,2],[1,5,2])[0])
- mesh(name,v,f,wood,ids)
-# Continuous flared trunk with irregular buttress ridges
-v=[]; f=[]; ids=[]; N=84
-levels=[(0,.65,1.05),(.16,.64,.88),(.48,.58,.55),(.9,.51,.27),(1.4,.45,.10),(2.1,.42,.04),(2.9,.31,.02),(3.8,.21,0),(4.7,.06,0)]
-for j,(z,r,flare) in enumerate(levels):
- for k in range(N):
-  a=2*math.pi*k/N
-  ridge=max(0,math.cos(7*a+.35+.12*j))**3
-  rad=r+flare*ridge*(.85+.18*math.sin(3*a))
-  v.append((.08*math.sin(z)+rad*math.cos(a),.04*z+rad*math.sin(a),z))
-for j in range(len(levels)-1):
- for k in range(N):
-  f.append((j*N+k,j*N+(k+1)%N,(j+1)*N+(k+1)%N,(j+1)*N+k)); ids.append([0,1,1,2,1,1][k%6])
-mesh('Flared trunk',v,f,wood,ids)
-clusters=[(-2.15,-.25,3.35),(-1.5,-.9,3.9),(-2.25,.45,4.25),(-1.35,.2,4.9),(-.55,-.8,4.7),(.1,.15,5.55),(.85,.2,5.35),(1.6,.4,4.65),(2.25,-.1,3.85),(1.6,-.85,3.5),(.65,-.95,4.1),(-.4,1.15,4.65),(1.2,1.2,4.1),(-1.5,1.1,3.6)]
-for x,y,z in clusters:
- start=1.7+(z-3.3)*.65
- limb('Bough',[(0,.08,start),(x*.36,y*.4,start+.55),(x*.72,y*.75,z-.5),(x,y,z)],[.25,.19,.11,.045])
-# Irregular overlapping crown masses, with small leaf sprays on the surface
+   f.append((j*N+k,j*N+(k+1)%N,(j+1)*N+(k+1)%N,(j+1)*N+k)); ids.append(1)
+ ob=mesh(name,v,f,wood,ids)
+ for p in ob.data.polygons: p.use_smooth=True
+limb('Trunk',[(0,0,0),(.04,0,.3),(.1,0,.8),(.04,.08,1.5),(-.12,.1,2.3),(.02,.15,3.2),(.2,.1,4.3)],[.8,.65,.48,.4,.34,.23,.09])
+for a in [0.2,1.3,2.5,3.3,4.5,5.6]:
+ x=math.cos(a); y=math.sin(a); L=random.uniform(1.05,1.55)
+ limb('Root',[(.12*x,.12*y,.85),(.5*x,.5*y,.32),(.8*L*x,.8*L*y,.12),(L*x,L*y,.035)],[.26,.29,.16,.035])
 v=[]; f=[]; ids=[]
-for x,y,z in clusters:
- for q in range(7):
-  ang=q*2.399+random.uniform(-.4,.4)
-  rr=0 if q==0 else random.uniform(.32,.66)
-  center=Vector((x+rr*math.cos(ang),y+rr*math.sin(ang),z+random.uniform(-.18,.24)))
-  bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2,radius=1,location=center)
-  ob=bpy.context.object; ob.name='Foliage mass'
-  for vert in ob.data.vertices:
-   p=vert.co; p*=random.uniform(.97,1.03)
-   p.x*=.48; p.y*=.48; p.z*=.36
-  for m in greens: ob.data.materials.append(m)
-  for p in ob.data.polygons:
-   p.material_index=2; p.use_smooth=True
-  mod=ob.modifiers.new('Soft canopy','SUBSURF'); mod.levels=1
-  bpy.context.view_layer.objects.active=ob
-  bpy.ops.object.modifier_apply(modifier=mod.name)
-  for k in range(34):
-   az=random.random()*math.tau; h=random.uniform(-.8,1); t=math.sqrt(1-h*h)
-   n=Vector((t*math.cos(az),t*math.sin(az),h))
-   base=center+Vector((n.x*.45,n.y*.45,n.z*.34))
-   d=Vector((math.cos(az),math.sin(az),random.uniform(-.5,.4))).normalized()
-   side=Vector((-math.sin(az),math.cos(az),0))
-   length=random.uniform(.12,.24); mid=base+d*length*.48
-   j=len(v); v.extend([base,mid+side*.065,base+d*length,mid-side*.065,mid+Vector((0,0,.025))])
-   f.extend([(j,j+1,j+4),(j+1,j+2,j+4),(j+2,j+3,j+4),(j+3,j,j+4)])
-   tone=random.choice([1,2,2,3,4] if h>0 else [0,1,2]); ids.extend([tone]*4)
-mesh('Small leaves',v,f,greens,ids)
+def leaf(base,d,L,W,tone):
+ d=d.normalized(); side=d.cross(Vector((0,0,1))).normalized(); mid=base+d*L*.48
+ j=len(v); v.extend([base,mid+side*W,base+d*L,mid-side*W,mid+Vector((0,0,.035))])
+ f.extend([(j,j+1,j+4),(j+1,j+2,j+4),(j+2,j+3,j+4),(j+3,j,j+4)]); ids.extend([tone]*4)
+for i in range(17):
+ a=i*2.399; rad=2.05*math.sqrt((i+.4)/17); z=5.4-.53*rad+random.uniform(-.3,.3)
+ x=rad*math.cos(a); y=rad*.75*math.sin(a)
+ start=Vector((0,.1,2.1+(z-4)*.65)); end=Vector((x,y,z))
+ limb('Bough',[start,start.lerp(end,.45)+Vector((0,0,.18)),end],[.21,.14,.055])
+ for j in range(8):
+  az=a+j*2.399; d=Vector((math.cos(az),math.sin(az),random.uniform(-.35,.45)))
+  tip=end+d*random.uniform(.45,.85)
+  limb('Twig',[end,end.lerp(tip,.5)+Vector((0,0,.1)),tip],[.047,.028,.009])
+  for k in range(22):
+   t=random.uniform(.15,1.12); base=end.lerp(tip,t)+Vector((random.uniform(-.18,.18),random.uniform(-.18,.18),random.uniform(-.16,.22)))
+   ang=az+random.uniform(-1.7,1.7)
+   leaf(base,Vector((math.cos(ang),math.sin(ang),random.uniform(-.6,.55))),random.uniform(.22,.38),random.uniform(.07,.12),random.choices([0,1,2,3,4],[1,3,6,3,1])[0])
+mesh('Leaves',v,f,greens,ids)
 bpy.ops.object.camera_add(location=(8,-13,8))
 cam=bpy.context.object; cam.rotation_euler=(Vector((0,0,2.8))-cam.location).to_track_quat('-Z','Y').to_euler(); cam.data.type='ORTHO'; cam.data.ortho_scale=8.3; bpy.context.scene.camera=cam
 for loc,power,size in [((1,-6,10),1700,7),((-5,2,7),1100,6)]:
