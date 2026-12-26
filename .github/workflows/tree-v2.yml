@@ -1,0 +1,22 @@
+name: Tree preview v2
+on:
+  push:
+    paths:
+      - tree_v2.py
+      - .github/workflows/tree-v2.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: sudo apt-get update && sudo apt-get install -y blender
+      - name: Render tree
+        run: blender -b -t 2 --python-exit-code 1 --python tree_v2.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tree-preview-v2
+          path: output/preview.png
