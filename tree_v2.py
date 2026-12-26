@@ -41,22 +41,32 @@ clusters=[(-2.15,-.25,3.35),(-1.5,-.9,3.9),(-2.25,.45,4.25),(-1.35,.2,4.9),(-.55
 for x,y,z in clusters:
  start=1.7+(z-3.3)*.65
  limb('Bough',[(0,.08,start),(x*.36,y*.4,start+.55),(x*.72,y*.75,z-.5),(x,y,z)],[.25,.19,.11,.045])
+# Irregular overlapping crown masses, with small leaf sprays on the surface
 v=[]; f=[]; ids=[]
 for x,y,z in clusters:
- for layer in range(4):
-  count=[13,19,23,26][layer]; rad=[.18,.42,.62,.72][layer]
-  for k in range(count):
-   a=2*math.pi*k/count+layer*.42+random.uniform(-.12,.12)
-   d=Vector((math.cos(a),math.sin(a),0)); side=Vector((-d.y,d.x,0))
-   base=Vector((x,y,z))+d*rad*.55+Vector((random.uniform(-.12,.12),random.uniform(-.12,.12),.24-layer*.16+random.uniform(-.08,.08)))
-   length=random.uniform(.42,.66); width=length*random.uniform(.55,.75)
-   tip=base+d*length+Vector((0,0,-.13-layer*.035))
-   mid=base+d*length*.48+Vector((0,0,.06))
-   j=len(v); v.extend([base,mid+side*width*.5,tip,mid-side*width*.5,mid+Vector((0,0,.045))])
+ for q in range(7):
+  ang=q*2.399+random.uniform(-.4,.4)
+  rr=0 if q==0 else random.uniform(.32,.66)
+  center=Vector((x+rr*math.cos(ang),y+rr*math.sin(ang),z+random.uniform(-.18,.24)))
+  bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2,radius=1,location=center)
+  ob=bpy.context.object; ob.name='Foliage mass'
+  for vert in ob.data.vertices:
+   p=vert.co; p*=random.uniform(.86,1.13)
+   p.x*=.48; p.y*=.48; p.z*=.36
+  for m in greens: ob.data.materials.append(m)
+  for p in ob.data.polygons:
+   p.material_index=random.choices([0,1,2,3],[1,5,5,1])[0]
+  for k in range(34):
+   az=random.random()*math.tau; h=random.uniform(-.8,1); t=math.sqrt(1-h*h)
+   n=Vector((t*math.cos(az),t*math.sin(az),h))
+   base=center+Vector((n.x*.45,n.y*.45,n.z*.34))
+   d=Vector((math.cos(az),math.sin(az),random.uniform(-.5,.4))).normalized()
+   side=Vector((-math.sin(az),math.cos(az),0))
+   length=random.uniform(.12,.24); mid=base+d*length*.48
+   j=len(v); v.extend([base,mid+side*.065,base+d*length,mid-side*.065,mid+Vector((0,0,.025))])
    f.extend([(j,j+1,j+4),(j+1,j+2,j+4),(j+2,j+3,j+4),(j+3,j,j+4)])
-   tone=max(0,min(4,3-layer+random.choice([-1,0,0,1])))
-   ids.extend([tone,tone,max(0,tone-1),max(0,tone-1)])
-mesh('Layered foliage',v,f,greens,ids)
+   tone=random.choice([1,2,2,3,4] if h>0 else [0,1,2]); ids.extend([tone]*4)
+mesh('Small leaves',v,f,greens,ids)
 bpy.ops.object.camera_add(location=(8,-13,8))
 cam=bpy.context.object; cam.rotation_euler=(Vector((0,0,2.8))-cam.location).to_track_quat('-Z','Y').to_euler(); cam.data.type='ORTHO'; cam.data.ortho_scale=8.3; bpy.context.scene.camera=cam
 for loc,power,size in [((1,-6,10),1700,7),((-5,2,7),1100,6)]:
