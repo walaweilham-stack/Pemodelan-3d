@@ -2,7 +2,7 @@ import bpy, os, sys, math
 from mathutils import Vector
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-SRC = os.environ.get("SOURCE_GLB", os.path.join(ROOT, "assets", "character.glb"))
+SRC = os.environ.get("SOURCE_GLB", os.path.join(ROOT, "Violet_Shadow_Cadet_idle.glb"))
 OUT = os.environ.get("OUTPUT_GLB", os.path.join(ROOT, "output", "character_rigged.glb"))
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 
