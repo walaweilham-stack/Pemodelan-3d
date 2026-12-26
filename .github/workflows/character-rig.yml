@@ -1,0 +1,38 @@
+name: Character Rig and Animation
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "GLB file path inside the repository"
+        required: true
+        default: "assets/character.glb"
+  push:
+    paths:
+      - "assets/*.glb"
+      - "scripts/rig_character.py"
+      - ".github/workflows/character-rig.yml"
+permissions:
+  contents: read
+jobs:
+  rig:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+      - name: Rig and export
+        env:
+          SOURCE_GLB: ${{ github.event.inputs.source || 'assets/character.glb' }}
+          OUTPUT_GLB: output/character_rigged.glb
+        run: |
+          mkdir -p output
+          blender -b -noaudio --python scripts/rig_character.py
+      - name: Upload rigged GLB
+        uses: actions/upload-artifact@v4
+        with:
+          name: character-rigged-glb
+          path: output/character_rigged.glb
+          if-no-files-found: error
+          retention-days: 14
