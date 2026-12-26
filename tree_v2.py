@@ -59,3 +59,9 @@ s.render.filepath='output/preview.png'
 import os
 os.makedirs('output',exist_ok=True)
 bpy.ops.render.render(write_still=True)
+
+# Export only tree geometry for mobile viewers
+bpy.ops.object.select_all(action='DESELECT')
+for ob in bpy.context.scene.objects:
+ if ob.type=='MESH': ob.select_set(True)
+bpy.ops.export_scene.gltf(filepath='output/pohon.glb',export_format='GLB',use_selection=True)
