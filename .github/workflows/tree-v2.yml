@@ -18,5 +18,5 @@ jobs:
         run: blender -b -t 2 --python-exit-code 1 --python tree_v2.py
       - uses: actions/upload-artifact@v4
         with:
-          name: tree-preview-v2
-          path: output/preview.png
+          name: tree-model-v2
+          path: output/
