@@ -5,10 +5,10 @@ on:
       source:
         description: "GLB file path inside the repository"
         required: true
-        default: "assets/character.glb"
+        default: "Violet_Shadow_Cadet_idle.glb"
   push:
     paths:
-      - "assets/*.glb"
+      - "*.glb"
       - "scripts/rig_character.py"
       - ".github/workflows/character-rig.yml"
 permissions:
@@ -24,7 +24,7 @@ jobs:
           sudo apt-get install -y blender
       - name: Rig and export
         env:
-          SOURCE_GLB: ${{ github.event.inputs.source || 'assets/character.glb' }}
+          SOURCE_GLB: ${{ github.event.inputs.source || 'Violet_Shadow_Cadet_idle.glb' }}
           OUTPUT_GLB: output/character_rigged.glb
         run: |
           mkdir -p output
