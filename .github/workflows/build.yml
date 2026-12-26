@@ -1,0 +1,20 @@
+name: Build tree GLB
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tree.py'
+      - '.github/workflows/build.yml'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: sudo apt-get update && sudo apt-get install -y blender
+      - name: Generate GLB
+        run: blender -b -t 2 --python-exit-code 1 --python tree.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stylized-tree
+          path: tree.glb
